@@ -1,0 +1,41 @@
+---
+type: concept
+status: answered
+tags: [database, system-design, dsa]
+---
+
+# Interval overlap with half-open ranges
+
+A stay is a **half-open range** `[check_in, check_out)`: it includes the check-in night and excludes the checkout day. That's why a checkout on 12 Jan and the next check-in on 12 Jan **don't** conflict.
+
+Two stays A and B on the same room **overlap** exactly when:
+
+```
+aStart < bEnd  AND  bStart < aEnd
+```
+
+**How to derive it** (easier than listing every overlap shape): two stays are *separate* only if one ends before the other starts, `aEnd <= bStart OR bEnd <= aStart`. Overlap is NOT that; apply De Morgan's law and the rule above falls out.
+
+**Always test a rule against known cases:**
+
+| A | B | overlap? |
+|---|---|---|
+| [10,12) | [12,14) | no (back-to-back) |
+| [11,12) | [10,14) | yes (A inside B) |
+
+As SQL, finding the bookings that block a request:
+
+```sql
+WHERE room_id = :roomId
+  AND check_in < :checkOut AND :checkIn < check_out
+  AND status IN ('HELD','PENDING_PAYMENT','CONFIRMED','CHECKED_IN')
+```
+
+**Misconception logged:** `aStart < bStart AND aEnd < bEnd` says [10,12) and [12,14) overlap, and it misses containment. It was caught by testing it against a case that was already solved.
+
+## Under the hood (DSA)
+This is the classic interval-overlap check used in meeting-room and merge-intervals problems. The same `<` vs `<=` choice decides whether touching intervals count.
+
+**Answers:** [[overlap-guard]]
+**Sources:** [[stayeasy-brief]]
+**Related:** [[postgres-exclusion-constraint]] · [[check-then-act-race]]

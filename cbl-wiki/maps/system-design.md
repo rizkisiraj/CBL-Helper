@@ -28,5 +28,11 @@ or single box stops being enough.
 See [[dsa-x-system-design]] for which algorithms/data structures sit underneath these
 patterns.
 
+## Correctness with external systems
+[[dual-write-problem]] · [[idempotent-webhook-handler]] · [[room-ownership-vs-money]] · [[outbox-pattern]]
+
+## Estimation
+[[back-of-envelope-estimation]]
+
 ---
 **Related:** [[home]] · [[databases]] · [[distributed-systems]] · [[dsa-x-system-design]]
