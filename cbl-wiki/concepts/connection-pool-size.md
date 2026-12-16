@@ -13,4 +13,4 @@ No universal formula, but a known starting point: pool_size = (core_count × 2) 
 
 **Answers:** [[connection-pool-size-formula]]
 **Sources:** [[designing-data-intensive-applications]]
-**Related:** [[pgbouncer]]
+**Related:** [[pgbouncer]] · [[lock-hold-time]] (how lock waits exhaust the pool)
