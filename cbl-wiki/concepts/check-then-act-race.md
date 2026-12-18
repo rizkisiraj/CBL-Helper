@@ -17,6 +17,8 @@ Making the SELECT logic *correct* (see [[interval-overlap-half-open]]) doesn't h
 
 This is why StayEasy's NFR-SE-01 says double booking must be "enforced by the database, not only by application code". The SELECT can stay as an early check that gives a friendlier error, but it is not the guarantee.
 
+**Same race, other places in StayEasy:** a refund job on 2 instances (double refund) and duplicate webhooks on 2 instances (double confirm and email). For rows that already exist, the cure is an [[atomic-claim]]; for duplicate events, it's a `UNIQUE` constraint inserted first.
+
 **Answers:** [[overlap-guard]] · [[lock-contention]] (background)
 **Sources:** [[stayeasy-brief]]
 **Related:** [[atomicity-vs-isolation]] · [[db-constraints-vs-locks]]

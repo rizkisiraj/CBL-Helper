@@ -23,7 +23,7 @@ The commit happens **after** the method body, so it can still fail after the ema
 | email inside the transaction | email throws → rollback → paid booking not confirmed; or email sent → commit fails → guest told "confirmed" but it isn't |
 | email after commit | commit OK → email fails or crash → confirmed, but the guest is never told |
 
-Neither ordering is safe. The fix is the [[outbox-pattern]]: write the "send email" intent as a row **in the same transaction**, and let a separate worker deliver it at least once.
+Neither ordering is safe. The fix (derived by the user in session 4) is the [[outbox-pattern]]: write the "send email" intent as a row **in the same transaction**, and let a separate worker deliver it at least once.
 
 **Answers:** —
 **Sources:** [[stayeasy-brief]]

@@ -33,6 +33,8 @@ WHERE room_id = :roomId
 
 **Misconception logged:** `aStart < bStart AND aEnd < bEnd` says [10,12) and [12,14) overlap, and it misses containment. It was caught by testing it against a case that was already solved.
 
+**Spaced review (2026-12-17):** applied to a host block, the user wrote `check_in < blockStart AND blockEnd < check_out`, which only catches a block sitting *inside* a booking. After testing it on [10,13) vs [12,15), they re-derived the correct `check_in < blockEnd AND blockStart < check_out`. Memory hook: **"each one starts before the other one ends."**
+
 ## Under the hood (DSA)
 This is the classic interval-overlap check used in meeting-room and merge-intervals problems. The same `<` vs `<=` choice decides whether touching intervals count.
 

@@ -29,6 +29,8 @@ Spring note: a `@Transactional` method that *returns* a 409 response without thr
 - Correctness depends on **every** code path that writes bookings (checkout, host block, admin override) taking the same lock first. A constraint can't be forgotten. Using both is a valid belt-and-braces design.
 - Lock waits cost latency and hold DB connections. See [[lock-hold-time]].
 
+**When the rows do exist** (e.g. the unmatched-payment event in the refund job), `FOR UPDATE` works, and a waiting transaction re-checks the `WHERE` on the latest row version and skips the row if it no longer matches. A single conditional `UPDATE` ([[atomic-claim]]) does the same thing more simply.
+
 **Answers:** [[overlap-guard]] (option 3 of 3)
 **Sources:** [[postgresql-docs]] (ch. 13, explicit locking)
 **Related:** [[db-constraints-vs-locks]] · [[check-then-act-race]] · [[lock-contention]] · [[postgres-exclusion-constraint]]
