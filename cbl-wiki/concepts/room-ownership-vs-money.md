@@ -15,4 +15,4 @@ So the blocking statuses for overlap checks are `HELD`, `PENDING_PAYMENT`, `CONF
 
 **Answers:** [[late-payment-after-expiry]] (partially) · [[overlap-guard]]
 **Sources:** [[stayeasy-brief]]
-**Related:** [[postgres-exclusion-constraint]] · [[interval-overlap-half-open]]
+**Related:** [[postgres-exclusion-constraint]] · [[interval-overlap-half-open]] · [[finite-state-machines]] (full state table, NO_SHOW, terminal-state promise)

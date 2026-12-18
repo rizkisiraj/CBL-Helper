@@ -164,6 +164,45 @@ A10 Money & time correctness           [██████░░░░]  3/5
 
 **Next:** A5 open question (events out of HELD) → full booking state diagram → gap A → ADR-001 (overlap guard), ADR-002 (checkout/webhook/refund flow). Spaced review due: overlap rule (unprompted), FOR UPDATE zero-row trap, atomic claim (unprompted).
 
+## Session 5 — 2026-12-18 (A5 state machines)
+
+**Covered**
+- [[finite-state-machines]]: exits from HELD (first answer wrong → fixed with a hint) and PENDING_PAYMENT (all three correct, unprompted); late payment on EXPIRED → REFUND_PENDING (recalled); PM devil's advocate ("just confirm if the room is free") → refund anyway: the guest may have booked elsewhere and the brief requires it; out-of-order `payment.failed` after CONFIRMED → ignored because the state decides.
+- States table: terminal vs owns-the-room, self-corrected after narrow questions.
+- Cancellations: Strict 0 → CANCELLED, else REFUND_PENDING; host cancel → full refund, recorded against the host.
+- [[property-local-time]]: check-in guard; 17:30 UTC = 01:30 next day in Bali → allow (the user). A10 → 4.
+- `NO_SHOW` state proposed by the user (not in the brief).
+- [[at-least-once-delivery]]: refund retry keys. Known failure → new key; unknown outcome (timeout) → same key (both by the user; edge case).
+- **Deliverable #1:** `ProjectJava/docs/stayeasy/design/booking-state-machine.md`. The user filled in the States table and rows 1–6; the tutor transcribed the rest from the user's answers at the user's request. Tutor-authored and to be reviewed: audit rows, the answers to the four questions, row 1 inbox side effect, row 10a early-checkout release, `IGNORED_STALE`.
+
+**Skill map (last rendered)**
+```
+Topic: StayEasy — A. Design               overall: ██████░░░░ 62%
+-------------------------------------------------------------------
+A1  Requirements → actors, context  ?  [██░░░░░░░░]  1/5
+A2  Capacity estimation                [████░░░░░░]  2/5
+A3  Data model & overlap invariant     [██████░░░░]  3/5
+A4  Concurrency & transactions         [████████░░]  4/5   ✓ independent
+A5  State machines                     [████████░░]  4/5   ✓ independent (was 2)
+A6  Webhook idempotency                [████████░░]  4/5   ✓ (5 needs a teach-back)
+A7  Outbox / reliable side effects     [████████░░]  4/5   ✓ independent
+A8  Jobs on multiple instances         [██████░░░░]  3/5
+A9  JWT rotation & ownership        ?  [██░░░░░░░░]  1/5
+A10 Money & time correctness           [████████░░]  4/5   ✓ independent (was 3)
+-------------------------------------------------------------------
+```
+
+**Misconceptions**
+- "Guest pays → PENDING_PAYMENT" → PENDING_PAYMENT starts when tx2 records the intent; payment → CONFIRMED. Re-tested: **no**.
+- "Don't confirm a late payment because re-checking is too complex" → the constraint makes it cheap; the real reasons are the promise to the guest and the brief. Re-tested: **no**.
+- Terminal = "final-looking" (CONFIRMED, CHECKED_IN, REFUND_PENDING marked terminal) → terminal = no outgoing transition. Self-corrected: **yes**.
+- COMPLETED marked as owning the room (contradicting the session-1 list) → no. Fixed: **yes**.
+- Row 6 "release the room" for an EXPIRED booking, and the refund missing → nothing to release; refund via outbox. Fixed: **yes**.
+
+**Decisions so far** (new): `NO_SHOW` state (terminal, no refund, job after `check_out` local); per-property IANA time zone; illegal transitions recorded as `IGNORED_STALE`; refund retries use a new key after a known failure and the same key after an unknown outcome.
+
+**Next:** the learner chooses: A8 (multi-instance jobs, 3/5) or A3 (overlap rule, waiting for an unprompted recall). Then the A6 teach-back for 5/5, gap A, ADR-001/002, A9 and A1/A2 (untested).
+
 ## Resume block
 
 Paste after `/socratic-tutor` in a new session:
@@ -171,27 +210,26 @@ Paste after `/socratic-tutor` in a new session:
 ```
 resume from:
 topic: StayEasy (docs/specs/stayeasy.md) — Branch A Design. Branch B Build comes later.
-levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 · A4 concurrency 4 ✓ · A5 state machines 2 (current)
-        A6 webhooks 4 ✓ · A7 outbox 4 ✓ · A8 multi-instance jobs 3 · A9 JWT/ownership 1? · A10 money/time 3
-        (? = untested) overall 54%, target 4/5 each
+levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 · A4 concurrency 4 ✓ · A5 state machines 4 ✓
+        A6 webhooks 4 ✓ (5 needs teach-back) · A7 outbox 4 ✓ · A8 multi-instance jobs 3 · A9 JWT/ownership 1?
+        A10 money/time 4 ✓   (? = untested) overall 62%, target 4/5 each
 covered: overlap rule (missed once in review; hook "each starts before the other ends"); blocking statuses; check-then-act;
-         atomicity vs isolation; constraints vs locks; per-night UNIQUE rows; exclusion constraint; dual-write;
-         FOR UPDATE zero-row trap → lock room row; lock hold time → pool exhaustion; checkout tx1 / PayLoka / tx2;
-         gap B → webhook inbox (store, tx2 matches, job refunds after hold + margin, nightly reconciliation);
-         refund job on 2 instances → atomic claim UNMATCHED→REFUNDING (conditional UPDATE, rows==1), PayLoka outside tx,
-         stuck REFUNDING retried with Idempotency-Key = eventId; concurrent duplicate webhooks → UNIQUE event_id
-         inserted FIRST; outbox (derived by learner); at-least-once, no exactly-once; rule "who pays, how much,
-         undoable?" (SMS ok, payment-intent needs idempotency keyed on booking id)
-misconceptions: overlap rule (missed in review, not re-tested), transactions-stop-races (fixed), "15M rows too many"
-                (told), 10x = +9x (told), "transaction is locked" (fixed), rollback-needed-to-unlock (told), immediate
-                refund of unmatched payment (fixed), dedupe insert at end → first (prompted), "costs money" rule → refined
-pending: devil's advocate on late payment after expiry (refund even if nobody booked?); gap A analysis
-open question (re-ask verbatim):
-  "A booking is in HELD. List every event that can move it out of HELD, and which state each event moves it to.
-   Think about guests, PayLoka and your jobs."
-next: A5 (all transitions, illegal ones, "never backwards") → state diagram deliverable → gap A → ADR-001, ADR-002.
-      Spaced review: overlap rule, FOR UPDATE zero-row trap, atomic claim (all unprompted).
-learner notes: little prior DB knowledge; teach mechanics inline in small steps. When stuck asks for a hint or
-placeholder: give a skeleton with blanks. Answers tersely: probe for the missing half. Define shorthand before using it.
-Reply in English.
+         atomicity vs isolation; constraints vs locks; per-night rows; exclusion constraint; dual-write; FOR UPDATE zero-row
+         trap → lock room row; lock hold time; checkout tx1/PayLoka/tx2; webhook inbox; atomic claim (refund job);
+         UNIQUE event_id inserted first; outbox (derived); at-least-once rule "who pays, how much, undoable?";
+         booking state machine: exits per state, terminal = no outgoing transition, state decides (not timestamps),
+         terminal state is a promise (late payment refunded even if room free), guards on cancel (Strict 0 → CANCELLED),
+         host cancel full refund, NO_SHOW added, property-local date guards (17:30 UTC = 01:30 Bali),
+         refund retry keys: known failure → new key, unknown outcome → same key
+deliverables: docs/stayeasy/design/booking-state-machine.md (done; tutor-written parts still to be reviewed by the learner)
+misconceptions: overlap rule (missed in review, not re-tested); "guest pays → PENDING_PAYMENT" (fixed, not re-tested);
+                "too complex to re-check" as the reason not to confirm late payments (fixed, not re-tested);
+                terminal = final-looking (fixed); COMPLETED owns room (fixed); plus earlier ones (see session.md)
+pending: gap A analysis; A6 teach-back (explain idempotency keys to a junior); refund policy percentage table
+open question: none. The learner was choosing what's next: A8 (multi-instance jobs) or A3 (overlap rule, unprompted recall).
+next: learner's choice → A8 or A3 → A6 teach-back → gap A → ADR-001 (overlap guard), ADR-002 (checkout/webhook/refund).
+      Spaced review: overlap rule, FOR UPDATE zero-row trap, atomic claim, PENDING_PAYMENT meaning (all unprompted).
+learner notes: little prior DB knowledge; teach mechanics inline in small steps. When stuck asks for a hint or placeholder:
+give a skeleton with blanks. Answers tersely: probe for the missing half. Define shorthand before using it. May ask the tutor
+to transcribe deliverables once the answers are given; mark tutor-authored parts. Reply in English.
 ```

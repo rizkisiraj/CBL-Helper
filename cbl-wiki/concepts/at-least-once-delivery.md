@@ -23,6 +23,11 @@ So for each side effect, decide whether a duplicate is tolerable or whether the 
 
 **Misconception logged:** the first version of the rule was "if a duplicate costs money, use idempotency". Applying it showed the SMS case contradicts it and the payment-intent case isn't about money directly, so it was refined.
 
+## Retrying with an idempotency key: same key or new key? (session 5)
+- An idempotent endpoint **replays the original result**, so retrying an explicit `refund.failed` with the same key returns the same failure forever → use a **new key per attempt** after a **known failure** *(the user)*.
+- After an **unknown outcome** (timeout, crash, no reply) → **same key**, because the first refund might have succeeded *(the user)*.
+- Mixing them up means a stuck refund (same key after a known failure) or a double refund (new key after a timeout).
+
 **Symmetry:** you dedupe PayLoka's webhooks by `eventId`, and PayLoka dedupes your requests by idempotency key. Each side protects itself from the other's retries.
 
 **Answers:** [[idempotency-key-storage]] (partially)

@@ -31,6 +31,9 @@ patterns.
 ## Correctness with external systems
 [[dual-write-problem]] · [[idempotent-webhook-handler]] · [[webhook-inbox]] · [[room-ownership-vs-money]] · [[outbox-pattern]] · [[at-least-once-delivery]] · [[atomic-claim]]
 
+## Lifecycles & time
+[[finite-state-machines]] · [[property-local-time]]
+
 ## Estimation
 [[back-of-envelope-estimation]]
 
