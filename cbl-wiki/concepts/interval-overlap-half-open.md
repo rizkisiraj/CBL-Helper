@@ -35,6 +35,20 @@ WHERE room_id = :roomId
 
 **Spaced review (2026-12-17):** applied to a host block, the user wrote `check_in < blockStart AND blockEnd < check_out`, which only catches a block sitting *inside* a booking. After testing it on [10,13) vs [12,15), they re-derived the correct `check_in < blockEnd AND blockStart < check_out`. Memory hook: **"each one starts before the other one ends."**
 
+**Spaced review #2 (2026-12-19, search query):** the user wrote `b.check_in < :checkIn AND :checkOut < b.check_out`, the same containment-only shape (a search inside a booking). They recovered by testing [10,13) vs [12,15), then derived it via the method with a hint: separate = `b.check_out <= :checkIn OR :checkOut <= b.check_in` → negate → `:checkIn < b.check_out AND b.check_in < :checkOut`. **Pattern:** the formula and the hook don't come back cold, but the *separate → negate* method works. Practise the method, not the formula.
+
+Search use (the user's logic):
+```sql
+SELECT r.* FROM room r
+WHERE r.city = 'Yogyakarta'
+  AND NOT EXISTS (SELECT 1 FROM booking b WHERE b.room_id = r.id
+        AND :checkIn < b.check_out AND b.check_in < :checkOut
+        AND b.status IN ('HELD','PENDING_PAYMENT','CONFIRMED','CHECKED_IN'))
+  AND NOT EXISTS (SELECT 1 FROM room_block k WHERE k.room_id = r.id
+        AND :checkIn < k.block_end AND k.block_start < :checkOut);
+```
+(With [[room-occupancy-table]], this becomes a single `NOT EXISTS` against `room_occupancy`.)
+
 ## Under the hood (DSA)
 This is the classic interval-overlap check used in meeting-room and merge-intervals problems. The same `<` vs `<=` choice decides whether touching intervals count.
 

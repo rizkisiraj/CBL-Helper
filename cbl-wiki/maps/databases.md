@@ -30,7 +30,7 @@ Database Stress-Testing & Monitoring challenge (`challenges/db-stress-testing/`)
 See [[distributed-systems]] — [[scaling-up-vs-out]] · [[cassandra-distributed-architecture]] · [[cql-query-language]] · [[discord-database-evolution]] · [[scylladb-vs-cassandra]] · [[tail-latency-amplification]]
 
 ## Concurrency & Integrity
-[[interval-overlap-half-open]] · [[check-then-act-race]] · [[atomicity-vs-isolation]] · [[db-constraints-vs-locks]] · [[per-night-unique-rows]] · [[postgres-exclusion-constraint]] · [[select-for-update]] · [[lock-hold-time]] · [[atomic-claim]]
+[[interval-overlap-half-open]] · [[check-then-act-race]] · [[atomicity-vs-isolation]] · [[db-constraints-vs-locks]] · [[per-night-unique-rows]] · [[postgres-exclusion-constraint]] · [[select-for-update]] · [[lock-hold-time]] · [[atomic-claim]] · [[room-occupancy-table]]
 
 ---
 **Related:** [[home]] · [[system-design]] · [[distributed-systems]]

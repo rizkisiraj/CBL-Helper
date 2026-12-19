@@ -203,6 +203,44 @@ A10 Money & time correctness           [████████░░]  4/5   �
 
 **Next:** the learner chooses: A8 (multi-instance jobs, 3/5) or A3 (overlap rule, waiting for an unprompted recall). Then the A6 teach-back for 5/5, gap A, ADR-001/002, A9 and A1/A2 (untested).
 
+## Session 6 — 2026-12-19 (A3 overlap invariant + ADR-001)
+
+**Covered**
+- Cold recall of the overlap rule inside a search query (SQL skeleton given at the user's request) → containment-only again. Recovered via a test case, then the method with a hint (see [[interval-overlap-half-open]]).
+- Status list rebuilt from the States table (the user).
+- SQL slips fixed by the tutor at the user's request: `FROM room r`, single vs double quotes, column names, the closing paren (noted in [[sql-basics]]).
+- Blocked dates in search: a second `NOT EXISTS` (the user).
+- Write-side guarantee: "the constraint stops a block overlapping a booking" (wrong) → constraints are table-local (the user, after a narrow question) → fixes: room-row lock in both paths, BLOCKED rows in booking with their trade-offs (the user); shared table (tutor). See [[room-occupancy-table]].
+- **ADR-001 decided by the user:** exclusion constraint on `room_occupancy`. Consequences: same-transaction delete, ghost occupancy, crash between split transactions = atomicity (the user); reconciliation check (tutor).
+- **Deliverable #2:** `ProjectJava/docs/stayeasy/design/adr-001-overlap-guard.md`, written by the tutor from the user's answers. Tutor-authored: the schema sketch and the reconciliation mitigation.
+
+**Skill map (last rendered: unchanged this session)**
+```
+Topic: StayEasy — A. Design               overall: ██████░░░░ 62%
+-------------------------------------------------------------------
+A1  Requirements → actors, context  ?  [██░░░░░░░░]  1/5
+A2  Capacity estimation                [████░░░░░░]  2/5
+A3  Data model & overlap invariant     [██████░░░░]  3/5   (data modeling strong; formula recall fails cold)
+A4  Concurrency & transactions         [████████░░]  4/5   ✓ independent
+A5  State machines                     [████████░░]  4/5   ✓ independent
+A6  Webhook idempotency                [████████░░]  4/5   ✓ (5 needs a teach-back)
+A7  Outbox / reliable side effects     [████████░░]  4/5   ✓ independent
+A8  Jobs on multiple instances         [██████░░░░]  3/5
+A9  JWT rotation & ownership        ?  [██░░░░░░░░]  1/5
+A10 Money & time correctness           [████████░░]  4/5   ✓ independent
+-------------------------------------------------------------------
+```
+
+**Misconceptions**
+- Overlap rule recalled as containment only (**third time**, same shape) → the method with a hint works. Re-tested: **no**. Next review: ask for the *method* first, then the formula.
+- "The exclusion constraint on booking stops a block overlapping" → constraints only see their own table. Fixed: **yes**.
+- Status list `HELD, COMPLETED` → `HELD, PENDING_PAYMENT, CONFIRMED, CHECKED_IN` (from the States table). Fixed: **yes**.
+- Double quotes for text in SQL → single quotes; double quotes = identifiers. Told; re-tested: **no**.
+
+**Decisions so far** (new): ADR-001: exclusion constraint on a shared `room_occupancy` table, with deletes in the same transaction as each room-releasing transition.
+
+**Next:** the learner chooses: A8 (multi-instance jobs; needed for ADR-002) or the A6 teach-back. Then gap A, ADR-002, A9, A1/A2. A3 cold recall again later (method first).
+
 ## Resume block
 
 Paste after `/socratic-tutor` in a new session:
@@ -210,26 +248,24 @@ Paste after `/socratic-tutor` in a new session:
 ```
 resume from:
 topic: StayEasy (docs/specs/stayeasy.md) — Branch A Design. Branch B Build comes later.
-levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 · A4 concurrency 4 ✓ · A5 state machines 4 ✓
-        A6 webhooks 4 ✓ (5 needs teach-back) · A7 outbox 4 ✓ · A8 multi-instance jobs 3 · A9 JWT/ownership 1?
-        A10 money/time 4 ✓   (? = untested) overall 62%, target 4/5 each
-covered: overlap rule (missed once in review; hook "each starts before the other ends"); blocking statuses; check-then-act;
-         atomicity vs isolation; constraints vs locks; per-night rows; exclusion constraint; dual-write; FOR UPDATE zero-row
-         trap → lock room row; lock hold time; checkout tx1/PayLoka/tx2; webhook inbox; atomic claim (refund job);
-         UNIQUE event_id inserted first; outbox (derived); at-least-once rule "who pays, how much, undoable?";
-         booking state machine: exits per state, terminal = no outgoing transition, state decides (not timestamps),
-         terminal state is a promise (late payment refunded even if room free), guards on cancel (Strict 0 → CANCELLED),
-         host cancel full refund, NO_SHOW added, property-local date guards (17:30 UTC = 01:30 Bali),
-         refund retry keys: known failure → new key, unknown outcome → same key
-deliverables: docs/stayeasy/design/booking-state-machine.md (done; tutor-written parts still to be reviewed by the learner)
-misconceptions: overlap rule (missed in review, not re-tested); "guest pays → PENDING_PAYMENT" (fixed, not re-tested);
-                "too complex to re-check" as the reason not to confirm late payments (fixed, not re-tested);
-                terminal = final-looking (fixed); COMPLETED owns room (fixed); plus earlier ones (see session.md)
-pending: gap A analysis; A6 teach-back (explain idempotency keys to a junior); refund policy percentage table
-open question: none. The learner was choosing what's next: A8 (multi-instance jobs) or A3 (overlap rule, unprompted recall).
-next: learner's choice → A8 or A3 → A6 teach-back → gap A → ADR-001 (overlap guard), ADR-002 (checkout/webhook/refund).
-      Spaced review: overlap rule, FOR UPDATE zero-row trap, atomic claim, PENDING_PAYMENT meaning (all unprompted).
-learner notes: little prior DB knowledge; teach mechanics inline in small steps. When stuck asks for a hint or placeholder:
-give a skeleton with blanks. Answers tersely: probe for the missing half. Define shorthand before using it. May ask the tutor
-to transcribe deliverables once the answers are given; mark tutor-authored parts. Reply in English.
+levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 (modeling strong, cold formula recall fails 3x)
+        A4 concurrency 4 ✓ · A5 state machines 4 ✓ · A6 webhooks 4 ✓ (5 needs teach-back) · A7 outbox 4 ✓
+        A8 multi-instance jobs 3 · A9 JWT/ownership 1? · A10 money/time 4 ✓   (? = untested) overall 62%, target 4/5
+covered: overlap rule (separate → negate method works; formula/hook don't come back cold); blocking statuses; check-then-act;
+         atomicity vs isolation; constraints vs locks; per-night rows; exclusion constraint (table-local!); dual-write;
+         FOR UPDATE zero-row trap → room-row lock; lock hold time; checkout tx1/PayLoka/tx2; webhook inbox; atomic claim;
+         UNIQUE event_id first; outbox; at-least-once rule; booking state machine (NO_SHOW, local-time guards, retry keys);
+         search query with NOT EXISTS (bookings + blocks); blocks vs bookings across tables → shared room_occupancy table
+deliverables: docs/stayeasy/design/booking-state-machine.md · docs/stayeasy/design/adr-001-overlap-guard.md
+              (both partly tutor-transcribed; the learner should review the tutor-marked parts)
+misconceptions: overlap rule containment-only (3x, not re-tested); constraint across tables (fixed); SQL double quotes
+                (told); "guest pays → PENDING_PAYMENT" (fixed, not re-tested); others in session.md
+pending: gap A analysis; A6 teach-back; refund policy percentage table; ADR-002 (checkout/webhook/refund flow)
+open question: none. The learner was choosing what's next: A8 (multi-instance jobs) or the A6 teach-back.
+next: A8 → ADR-002 → gap A → A9 → A1/A2. Spaced review (unprompted): overlap rule asking for the METHOD first,
+      FOR UPDATE zero-row trap, atomic claim, PENDING_PAYMENT meaning, constraints are table-local.
+learner notes: little prior DB knowledge; teach mechanics inline in small steps. Asks for placeholders/skeletons:
+give blanks, not answers. Answers tersely and often skips the second half of a question: probe for it. Weak SQL syntax
+(quotes, parens), so don't penalize logic for it; it'll come in Branch B. Asks the tutor to transcribe deliverables once
+the answers are given; mark tutor-authored parts. Reply in English.
 ```
