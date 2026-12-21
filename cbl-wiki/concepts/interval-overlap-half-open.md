@@ -37,6 +37,8 @@ WHERE room_id = :roomId
 
 **Spaced review #2 (2026-12-19, search query):** the user wrote `b.check_in < :checkIn AND :checkOut < b.check_out`, the same containment-only shape (a search inside a booking). They recovered by testing [10,13) vs [12,15), then derived it via the method with a hint: separate = `b.check_out <= :checkIn OR :checkOut <= b.check_in` → negate → `:checkIn < b.check_out AND b.check_in < :checkOut`. **Pattern:** the formula and the hook don't come back cold, but the *separate → negate* method works. Practise the method, not the formula.
 
+**Spaced review #3 (2026-12-21, method first):** asked for the *method* for a host block, the user first answered "check-then-act" (a race, not the overlap test). Given a concrete booking, they solved the "before" case; with a before/after skeleton they wrote separate = `bEnd <= blkStart OR bStart >= blkEnd`, then named the step ("negate it") and wrote `bStart < blkEnd AND bEnd > blkStart` themselves. Why OR became AND: first "the rules of negating OR", then in words: a conflict means **not before AND not after**. Method still needs a hint to start; next review: method only, cold.
+
 Search use (the user's logic):
 ```sql
 SELECT r.* FROM room r

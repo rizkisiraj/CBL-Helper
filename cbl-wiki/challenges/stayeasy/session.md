@@ -241,6 +241,46 @@ A10 Money & time correctness           [████████░░]  4/5   �
 
 **Next:** the learner chooses: A8 (multi-instance jobs; needed for ADR-002) or the A6 teach-back. Then gap A, ADR-002, A9, A1/A2. A3 cold recall again later (method first).
 
+## Session 7 — 2026-12-21 (A8 multi-instance jobs)
+
+**Covered**
+- Spaced review, overlap method asked first ([[interval-overlap-half-open]]): first answer "check-then-act" (wrong idea). Then solved the "before" case, wrote separate with a before/after skeleton (hint), named "negate it" and wrote the conflict condition. Explained OR → AND in words: "not before and not after".
+- [[jobs-on-multiple-instances]]: expiry job on 2 instances is harmless only with a status condition (skeleton; first answer `status = 'PENDING_PAYMENT'` missed HELD, fixed to `IN ('HELD','PENDING_PAYMENT')`). Side effects only when the row count is 1 (**unprompted**). Expiry vs `payment.succeeded` race: the loser waits for the row lock, re-checks WHERE, gets 0 rows (**unprompted**); expiry winning → row 6.
+- [[expiry-grace-margin]]: the job acts on stale knowledge, since the webhook can lag (the user). Margin > 20 min, cost = unsellable room time (the user). Picked a short margin first; the Lebaran case showed a false email and a lost room. Per-status margins: HELD 0, PENDING_PAYMENT 25 min (the user). Tutor's gap-B edge case was wrong; the user found the `payRef`-after-tx2 invariant when asked.
+- Batch claim: `reconciliation_run (run_date)` UNIQUE, inserted first (the user, transferred from `processed_event`). Quartz clustering = convenience; JDBC store = misfire handling. Missed `@Scheduled` run is lost (the user). Misfire: expiry skip, reconciliation fire now (the user, after one narrowing question). Tutor added: reconcile every date without a run row.
+
+**Skill map (last rendered)**
+```
+Topic: StayEasy — A. Design               overall: ██████░░░░ 64%
+-------------------------------------------------------------------
+A1  Requirements → actors, context  ?  [██░░░░░░░░]  1/5
+A2  Capacity estimation                [████░░░░░░]  2/5
+A3  Data model & overlap invariant     [██████░░░░]  3/5   (method works with a hint)
+A4  Concurrency & transactions         [████████░░]  4/5   ✓ independent
+A5  State machines                     [████████░░]  4/5   ✓ independent
+A6  Webhook idempotency                [████████░░]  4/5   ✓ (5 needs a teach-back)
+A7  Outbox / reliable side effects     [████████░░]  4/5   ✓ independent
+A8  Jobs on multiple instances         [████████░░]  4/5   ✓ independent (was 3)
+A9  JWT rotation & ownership        ?  [██░░░░░░░░]  1/5
+A10 Money & time correctness           [████████░░]  4/5   ✓ independent
+-------------------------------------------------------------------
+```
+
+**Misconceptions**
+- Overlap method answered as "check-then-act" (confusing the race with the overlap test) → method recovered with a before/after hint. Re-tested: **no**.
+- Expiry WHERE `status = 'PENDING_PAYMENT'` only → HELD never expires; `IN ('HELD','PENDING_PAYMENT')`. Fixed: **yes**.
+- Short margin "undoable and rare" → money is undoable, the lost room and false email aren't. Fixed: **yes** (per-status margins).
+- Went along with a wrong tutor claim (HELD can be paid) → `payRef` only after tx2. Self-corrected when asked: **yes**. Watch: defend correct answers under pressure.
+- "Duplicate external calls" as clustering's benefit → the claim already prevents them. Told; re-tested: **no**.
+
+**Decisions so far** (new, for ADR-002)
+- Every job is safe to run twice: per-row jobs use a conditional UPDATE + row count; batch jobs insert `reconciliation_run` with `UNIQUE (run_date)` first.
+- Expiry margins: HELD `hold_expires_at + 0`; PENDING_PAYMENT `hold_expires_at + 25 min`. Accepted cost: ~40 min off-market for guests who reached payment.
+- Invariant: `payRef` is returned only after tx2 commits.
+- Quartz: clustering for convenience, JDBC store for misfires. Misfire: expiry skip; reconciliation fire now (or catch up all unreconciled dates).
+
+**Next:** the learner chooses: ADR-002 (checkout/webhook/refund/jobs; tutor transcribes) or the A6 teach-back. Then gap A, A9, A1/A2. Spaced review: overlap method (cold, method only), constraints are table-local, FOR UPDATE zero-row trap.
+
 ## Resume block
 
 Paste after `/socratic-tutor` in a new session:
@@ -248,24 +288,31 @@ Paste after `/socratic-tutor` in a new session:
 ```
 resume from:
 topic: StayEasy (docs/specs/stayeasy.md) — Branch A Design. Branch B Build comes later.
-levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 (modeling strong, cold formula recall fails 3x)
+levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 (modeling strong; method needs a hint to start)
         A4 concurrency 4 ✓ · A5 state machines 4 ✓ · A6 webhooks 4 ✓ (5 needs teach-back) · A7 outbox 4 ✓
-        A8 multi-instance jobs 3 · A9 JWT/ownership 1? · A10 money/time 4 ✓   (? = untested) overall 62%, target 4/5
-covered: overlap rule (separate → negate method works; formula/hook don't come back cold); blocking statuses; check-then-act;
+        A8 multi-instance jobs 4 ✓ · A9 JWT/ownership 1? · A10 money/time 4 ✓   (? = untested) overall 64%, target 4/5
+covered: overlap rule (separate → negate; OR→AND = "not before and not after"); blocking statuses; check-then-act;
          atomicity vs isolation; constraints vs locks; per-night rows; exclusion constraint (table-local!); dual-write;
          FOR UPDATE zero-row trap → room-row lock; lock hold time; checkout tx1/PayLoka/tx2; webhook inbox; atomic claim;
          UNIQUE event_id first; outbox; at-least-once rule; booking state machine (NO_SHOW, local-time guards, retry keys);
-         search query with NOT EXISTS (bookings + blocks); blocks vs bookings across tables → shared room_occupancy table
+         search with NOT EXISTS; shared room_occupancy table; expiry job claim (IN ('HELD','PENDING_PAYMENT'), side
+         effects only if rows=1); expiry vs webhook race; grace margin (stale knowledge, webhooks lag 20 min);
+         batch claim reconciliation_run UNIQUE(run_date); Quartz clustering vs JDBC store; misfire choices
 deliverables: docs/stayeasy/design/booking-state-machine.md · docs/stayeasy/design/adr-001-overlap-guard.md
               (both partly tutor-transcribed; the learner should review the tutor-marked parts)
-misconceptions: overlap rule containment-only (3x, not re-tested); constraint across tables (fixed); SQL double quotes
-                (told); "guest pays → PENDING_PAYMENT" (fixed, not re-tested); others in session.md
-pending: gap A analysis; A6 teach-back; refund policy percentage table; ADR-002 (checkout/webhook/refund flow)
-open question: none. The learner was choosing what's next: A8 (multi-instance jobs) or the A6 teach-back.
-next: A8 → ADR-002 → gap A → A9 → A1/A2. Spaced review (unprompted): overlap rule asking for the METHOD first,
-      FOR UPDATE zero-row trap, atomic claim, PENDING_PAYMENT meaning, constraints are table-local.
+decisions pending an ADR (ADR-002): checkout tx1/PayLoka/tx2; inbox; refund claim + Idempotency-Key; expiry margins
+              HELD +0 / PENDING_PAYMENT +25 min; payRef only after tx2 commits; every job claim-safe; misfire policy
+misconceptions: overlap method answered "check-then-act" (race ≠ overlap test; not re-tested); went along with a wrong
+                tutor claim (watch: defend under pressure); SQL double quotes (told); others in session.md
+pending: ADR-002; gap A analysis; A6 teach-back; refund policy percentage table
+resources: DDIA, System Design Primer. Quartz docs Tutorial Lesson 4 (misfires) recommended, optional, not read.
+pending reading: none awaiting an explain-back.
+open question: none. The learner was choosing what's next: ADR-002 now, or the A6 teach-back.
+next: ADR-002 → gap A → A9 → A1/A2. Spaced review (unprompted): overlap METHOD only (cold), constraints are
+      table-local, FOR UPDATE zero-row trap, the payRef-after-tx2 invariant.
 learner notes: little prior DB knowledge; teach mechanics inline in small steps. Asks for placeholders/skeletons:
-give blanks, not answers. Answers tersely and often skips the second half of a question: probe for it. Weak SQL syntax
+give blanks, not answers. Answers tersely and often skips the "why" half: probe for it. Weak SQL syntax
 (quotes, parens), so don't penalize logic for it; it'll come in Branch B. Asks the tutor to transcribe deliverables once
-the answers are given; mark tutor-authored parts. Reply in English.
+the answers are given; mark tutor-authored parts. Agrees with confident wrong claims: push back sometimes on purpose.
+Reply in English.
 ```

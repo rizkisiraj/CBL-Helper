@@ -29,8 +29,10 @@ else           { /* another instance already claimed it → skip */ }
 - Final shape (the user's): **claim** `UNMATCHED → REFUNDING` (milliseconds) → call PayLoka with no transaction open → mark `REFUNDED`.
 - Crash or slowness between claim and `REFUNDED` leaves rows stuck in `REFUNDING`. A retry is needed, and the retry can't tell "crashed" from "still running" *(the user noticed slowness, not just crashes)*. So the refund call carries an **Idempotency-Key = eventId**. See [[at-least-once-delivery]].
 
+The same shape runs the hold-expiry job (`WHERE status IN ('HELD','PENDING_PAYMENT')`, side effects only when the row count is 1); the user recalled it **unprompted** in session 7. For whole-batch jobs with no row to claim, insert a claim row first instead. See [[jobs-on-multiple-instances]].
+
 The same "claim first, then act" shape also dedupes webhooks (see [[idempotent-webhook-handler]]) and drives the [[outbox-pattern]] job.
 
 **Answers:** [[refund-job-multiple-instances]]
 **Sources:** [[postgresql-docs]] (ch. 13, UPDATE row locking under READ COMMITTED)
-**Related:** [[check-then-act-race]] · [[select-for-update]] · [[webhook-inbox]] · [[lock-hold-time]]
+**Related:** [[jobs-on-multiple-instances]] · [[check-then-act-race]] · [[select-for-update]] · [[webhook-inbox]] · [[lock-hold-time]]

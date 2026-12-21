@@ -32,7 +32,10 @@ patterns.
 [[dual-write-problem]] · [[idempotent-webhook-handler]] · [[webhook-inbox]] · [[room-ownership-vs-money]] · [[outbox-pattern]] · [[at-least-once-delivery]] · [[atomic-claim]]
 
 ## Lifecycles & time
-[[finite-state-machines]] · [[property-local-time]]
+[[finite-state-machines]] · [[property-local-time]] · [[expiry-grace-margin]]
+
+## Scheduled jobs
+[[jobs-on-multiple-instances]] · [[atomic-claim]]
 
 ## Estimation
 [[back-of-envelope-estimation]]
