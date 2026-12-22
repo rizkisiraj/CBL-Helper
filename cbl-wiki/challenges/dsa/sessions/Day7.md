@@ -60,7 +60,7 @@ class Solution {
 | ---------------- | ------------------------------------------- |
 | ✅ What worked    | Correctly tracked both `curMax` and `curMin`; caught the `tempMax` bug after prompting and fixed it cleanly |
 | ⚠️ Watch out for | Using the updated `curMax` when computing `curMin` — always save `tempMax` before the update step |
-| 🧠 Pattern       | [[dynamic-programming|DP]] — optimal substructure at each index; similar structure to [[kadanes-algorithm|Kadane's]] but tracking two states instead of one |
+| 🧠 Pattern       | [[dynamic-programming\|DP]] — optimal substructure at each index; similar structure to [[kadanes-algorithm\|Kadane's]] but tracking two states instead of one |
 | ⏱️ Complexity    | Time: O(n) · Space: O(1) |
 | 🔁 Next step     | Trace through `[2, 0, 3]` and `[-1, -2, -3]` to verify edge case handling |
 
