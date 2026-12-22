@@ -281,6 +281,30 @@ A10 Money & time correctness           [████████░░]  4/5   �
 
 **Next:** the learner chooses: ADR-002 (checkout/webhook/refund/jobs; tutor transcribes) or the A6 teach-back. Then gap A, A9, A1/A2. Spaced review: overlap method (cold, method only), constraints are table-local, FOR UPDATE zero-row trap.
 
+## Session 8 — 2026-12-22 (gap A)
+
+**Covered**
+- Gap A (after tx1, before PayLoka): HELD with no intent, guest gets an error, no money at risk (the user). "Expires harmlessly" → the retry hits the guest's **own** hold → 409 (the user, when asked to walk through tx1).
+- Moment 1 (clean PayLoka error): "change status" → `CHECKOUT_FAILED` + delete `room_occupancy` in the same transaction (the user; first said EXPIRED, then saw it would misreport the cause). Doesn't run after a crash (the user).
+- Moment 2 (retry): left blank first ("idk"); after a narrowing question: reuse the guest's own HELD booking instead of 409 (the user). See [[idempotent-checkout-retry]].
+- Intent creation idempotent on booking ID: recalled **unprompted** (spaced review of [[at-least-once-delivery]]).
+- "Same guest" from the JWT, because the body can be spoofed (the user). First A9 data point.
+- The user asked what the audit log and reconciliation are for → explained ([[audit-log]]). The tutor corrected its own earlier claim that they'd notice `CHECKOUT_FAILED`: no money moves, so the reason is observability.
+
+**Skill map**: unchanged (64%). Gap A applied A4, A5, A8, all already at 4. A9 has one good answer; not enough to raise it.
+
+**Misconceptions**
+- Gap A "expires harmlessly" → the guest's retry collides with their own hold. Fixed: **yes**.
+- Reusing `EXPIRED` for a PayLoka failure → misreports the cause; new `CHECKOUT_FAILED`. Fixed: **yes**.
+- Moment 2 left blank → needed "whose booking is it?" to see reuse. Re-tested: **no**.
+
+**Decisions so far** (new, for ADR-002)
+- New transition `HELD → CHECKOUT_FAILED` (terminal, doesn't own the room) on a clean PayLoka error, releasing `room_occupancy` in the same transaction. **Not yet added to** `booking-state-machine.md`.
+- Checkout retry: tx1 reuses the guest's own HELD booking with the same room and dates; guest identity from the JWT.
+- `Idempotency-Key` on payment intents (booking ID) in `fake-payloka`, as well as on refunds.
+
+**Next:** ADR-002 (checkout, webhook inbox, refunds, jobs, expiry margins, gap A), with the tutor transcribing section by section. Then A9, A1/A2. Spaced review: overlap method (cold), constraints are table-local, FOR UPDATE zero-row trap.
+
 ## Resume block
 
 Paste after `/socratic-tutor` in a new session:
@@ -290,29 +314,32 @@ resume from:
 topic: StayEasy (docs/specs/stayeasy.md) — Branch A Design. Branch B Build comes later.
 levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 (modeling strong; method needs a hint to start)
         A4 concurrency 4 ✓ · A5 state machines 4 ✓ · A6 webhooks 4 ✓ (5 needs teach-back) · A7 outbox 4 ✓
-        A8 multi-instance jobs 4 ✓ · A9 JWT/ownership 1? · A10 money/time 4 ✓   (? = untested) overall 64%, target 4/5
-covered: overlap rule (separate → negate; OR→AND = "not before and not after"); blocking statuses; check-then-act;
-         atomicity vs isolation; constraints vs locks; per-night rows; exclusion constraint (table-local!); dual-write;
-         FOR UPDATE zero-row trap → room-row lock; lock hold time; checkout tx1/PayLoka/tx2; webhook inbox; atomic claim;
-         UNIQUE event_id first; outbox; at-least-once rule; booking state machine (NO_SHOW, local-time guards, retry keys);
-         search with NOT EXISTS; shared room_occupancy table; expiry job claim (IN ('HELD','PENDING_PAYMENT'), side
-         effects only if rows=1); expiry vs webhook race; grace margin (stale knowledge, webhooks lag 20 min);
-         batch claim reconciliation_run UNIQUE(run_date); Quartz clustering vs JDBC store; misfire choices
-deliverables: docs/stayeasy/design/booking-state-machine.md · docs/stayeasy/design/adr-001-overlap-guard.md
-              (both partly tutor-transcribed; the learner should review the tutor-marked parts)
-decisions pending an ADR (ADR-002): checkout tx1/PayLoka/tx2; inbox; refund claim + Idempotency-Key; expiry margins
-              HELD +0 / PENDING_PAYMENT +25 min; payRef only after tx2 commits; every job claim-safe; misfire policy
-misconceptions: overlap method answered "check-then-act" (race ≠ overlap test; not re-tested); went along with a wrong
-                tutor claim (watch: defend under pressure); SQL double quotes (told); others in session.md
-pending: ADR-002; gap A analysis; A6 teach-back; refund policy percentage table
+        A8 multi-instance jobs 4 ✓ · A9 JWT/ownership 1? (1 good answer: identity from JWT, not body) · A10 money/time 4 ✓
+        (? = untested) overall 64%, target 4/5
+covered: overlap rule (separate → negate); blocking statuses; check-then-act; atomicity vs isolation; constraints vs
+         locks; exclusion constraint (table-local!); dual-write; FOR UPDATE zero-row trap → room-row lock; lock hold time;
+         checkout tx1/PayLoka/tx2; webhook inbox; atomic claim; UNIQUE event_id first; outbox; at-least-once rule;
+         booking state machine; shared room_occupancy; multi-instance jobs + misfires; expiry grace margin;
+         gap A (CHECKOUT_FAILED on clean error; retry reuses own HELD booking; intent idempotent on booking ID);
+         audit log vs reconciliation (explained only)
+deliverables: docs/stayeasy/design/booking-state-machine.md (missing the new CHECKOUT_FAILED row) ·
+              docs/stayeasy/design/adr-001-overlap-guard.md (both partly tutor-transcribed; learner to review)
+decisions for ADR-002 (all made, not written): checkout tx1/PayLoka/tx2; payRef only after tx2 commits; gap A:
+              HELD → CHECKOUT_FAILED + release, retry reuses own hold (guest from JWT); intent + refund Idempotency-Keys;
+              webhook inbox + UNIQUE event_id first; refund claim UNMATCHED → REFUNDING; expiry claim
+              IN ('HELD','PENDING_PAYMENT'), margins HELD +0 / PENDING_PAYMENT +25 min; batch claim
+              reconciliation_run UNIQUE(run_date); Quartz JDBC store, misfire: expiry skip, reconciliation fire now/catch up
+misconceptions: overlap method answered "check-then-act" (not re-tested); moment-2 reuse needed a hint (not re-tested);
+                agrees with confident wrong claims (push back on purpose sometimes); SQL double quotes (told)
+pending: write ADR-002; add CHECKOUT_FAILED row to the state machine; A6 teach-back; refund policy percentage table
 resources: DDIA, System Design Primer. Quartz docs Tutorial Lesson 4 (misfires) recommended, optional, not read.
 pending reading: none awaiting an explain-back.
-open question: none. The learner was choosing what's next: ADR-002 now, or the A6 teach-back.
-next: ADR-002 → gap A → A9 → A1/A2. Spaced review (unprompted): overlap METHOD only (cold), constraints are
-      table-local, FOR UPDATE zero-row trap, the payRef-after-tx2 invariant.
+open question: none. Next step agreed: start ADR-002 (tutor asks per section: context, decision, alternatives,
+               consequences; transcribes into docs/stayeasy/design/adr-002-checkout-webhook-flow.md, marking its parts).
+next: ADR-002 → A9 → A1/A2. Spaced review (unprompted): overlap METHOD only (cold), constraints are table-local,
+      FOR UPDATE zero-row trap, payRef-after-tx2 invariant.
 learner notes: little prior DB knowledge; teach mechanics inline in small steps. Asks for placeholders/skeletons:
-give blanks, not answers. Answers tersely and often skips the "why" half: probe for it. Weak SQL syntax
-(quotes, parens), so don't penalize logic for it; it'll come in Branch B. Asks the tutor to transcribe deliverables once
-the answers are given; mark tutor-authored parts. Agrees with confident wrong claims: push back sometimes on purpose.
-Reply in English.
+give blanks, not answers. Answers tersely and often skips the "why" half: probe for it. Asks "can you elaborate"
+when a question is too open: break it into concrete moments with blanks. Weak SQL syntax, so don't penalize logic for
+it. Asks the tutor to transcribe deliverables once the answers are given; mark tutor-authored parts. Reply in English.
 ```

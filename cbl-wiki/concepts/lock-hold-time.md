@@ -20,8 +20,8 @@ What happens at peak (demonstrated by the user):
 ## The restructure (answered by the user, session 3)
 `tx1` = lock room, check, INSERT HELD, COMMIT (lock released after milliseconds) → call PayLoka with **no transaction open** → `tx2` = save `intentId`, COMMIT. ("tx" just means one database transaction; in Spring, tx1 and tx2 are two separate `@Transactional` methods called from a non-transactional checkout method.)
 
-Splitting creates **gaps** where a crash or delay can happen. Gap B (after PayLoka replies, before tx2) is analysed in [[webhook-inbox]]. Gap A (after tx1, before PayLoka) hasn't been analysed yet: a HELD booking with no intent, which most likely just expires harmlessly. See [[checkout-transaction-boundaries]].
+Splitting creates **gaps** where a crash or delay can happen. Gap B (after PayLoka replies, before tx2) is analysed in [[webhook-inbox]]. Gap A (after tx1, before PayLoka) was analysed in session 8: not harmless, because the guest's retry collides with their own hold. Fixed with `CHECKOUT_FAILED` on a clean error and "reuse your own hold" on retry; see [[idempotent-checkout-retry]].
 
-**Answers:** [[checkout-transaction-boundaries]] (partially)
+**Answers:** [[checkout-transaction-boundaries]]
 **Sources:** [[stayeasy-brief]]
 **Related:** [[select-for-update]] · [[connection-pool-size]] · [[lock-contention]] · [[dual-write-problem]] · [[tail-latency-amplification]]

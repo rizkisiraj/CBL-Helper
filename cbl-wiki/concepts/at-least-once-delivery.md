@@ -19,7 +19,7 @@ So for each side effect, decide whether a duplicate is tolerable or whether the 
 | Confirmation email | annoying extra email | at-least-once OK (brief: "sent at least once") |
 | Host SMS (Rp 300) | small cost **we** absorb | at-least-once OK *(the user)* |
 | Refund `POST /v1/refunds` | guest refunded twice, host loses money | **Idempotency-Key = eventId** *(the user)* |
-| `POST /v1/payment-intents` on retry | two intents, so the guest might **pay twice**; "our fault" | **idempotent, keyed on booking ID** *(the user)* |
+| `POST /v1/payment-intents` on retry | two intents, so the guest might **pay twice**; "our fault" | **idempotent, keyed on booking ID** *(the user; recalled unprompted in session 8 for the gap A retry, see [[idempotent-checkout-retry]])* |
 
 **Misconception logged:** the first version of the rule was "if a duplicate costs money, use idempotency". Applying it showed the SMS case contradicts it and the payment-intent case isn't about money directly, so it was refined.
 

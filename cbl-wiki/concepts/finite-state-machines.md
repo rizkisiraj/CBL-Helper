@@ -16,6 +16,7 @@ A lifecycle (booking, refund, order) is a set of **states** plus a table of **le
 - **One machine per concern.** The booking stays `REFUND_PENDING` while a separate **Refund** record moves `REQUESTED → SENT → SUCCEEDED | FAILED` and retries *(the user: "stays REFUND_PENDING, the refund gets retried")*.
 - **Guards** choose between transitions: guest cancel → `REFUND_PENDING` if the policy refund > 0, else `CANCELLED` (e.g. Strict) *(the user)*. Host cancel → always full refund, recorded against the host *(the user)*.
 - **The brief can be incomplete.** A `CONFIRMED` booking whose guest never arrives would stay `CONFIRMED` forever. The user added `NO_SHOW` (doesn't own the room, terminal, no refund, set by a job after `check_out`) and recorded it as an assumption.
+- **New state from gap A (session 8):** `HELD → CHECKOUT_FAILED` when the PayLoka call returns an error (terminal, doesn't own the room; releases it in the same transaction). Not `EXPIRED`, because the status should say what really happened *(the user)*. See [[idempotent-checkout-retry]]. Not yet added to the deliverable file.
 
 Full table: `ProjectJava/docs/stayeasy/design/booking-state-machine.md` (the first design deliverable).
 

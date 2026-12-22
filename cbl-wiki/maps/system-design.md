@@ -29,7 +29,7 @@ See [[dsa-x-system-design]] for which algorithms/data structures sit underneath 
 patterns.
 
 ## Correctness with external systems
-[[dual-write-problem]] · [[idempotent-webhook-handler]] · [[webhook-inbox]] · [[room-ownership-vs-money]] · [[outbox-pattern]] · [[at-least-once-delivery]] · [[atomic-claim]]
+[[dual-write-problem]] · [[idempotent-webhook-handler]] · [[webhook-inbox]] · [[room-ownership-vs-money]] · [[outbox-pattern]] · [[at-least-once-delivery]] · [[atomic-claim]] · [[idempotent-checkout-retry]] · [[audit-log]]
 
 ## Lifecycles & time
 [[finite-state-machines]] · [[property-local-time]] · [[expiry-grace-margin]]
