@@ -37,6 +37,9 @@ WHERE  id = :id
 
 **Stronger (tutor-suggested):** make reconciliation catch up by itself, reconciling **every date with no `reconciliation_run` row**, like the expiry query does. Then a missed night, or a week of downtime, doesn't depend on the misfire setting at all.
 
+## Written up as ADR-003 (session 9)
+Options the user costed: no coordination → double refund; **Quartz clustering only** → a crash mid-run makes Quartz re-run it elsewhere, which refunds again; claims only → a forgotten claim is unprotected, and every instance hits the DB every minute (wasted runs). Chosen: clustering + claims. Consequences (the user's): every new job needs a claim; the `QRTZ_*` tables come from a Flyway migration. Open: how long before a `REFUNDING` row counts as stuck. File: `ProjectJava/docs/stayeasy/design/adr-003-background-jobs.md`.
+
 **Answers:** [[refund-job-multiple-instances]] · [[reconciliation-mismatches]] (partly: how it runs, not the mismatch types) · [[holds-model]] (partly)
 **Sources:** [[quartz-docs]] (Tutorial Lesson 4, "More About Triggers", misfire instructions) · [[postgresql-docs]] (ch. 13, UPDATE under READ COMMITTED)
 **Related:** [[atomic-claim]] · [[check-then-act-race]] · [[idempotent-webhook-handler]] · [[at-least-once-delivery]] · [[expiry-grace-margin]]

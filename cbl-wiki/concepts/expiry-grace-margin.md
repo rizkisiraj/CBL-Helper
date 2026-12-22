@@ -25,6 +25,8 @@ The tutor suggested gap B (tx2 slow or crashed) means a HELD booking could be pa
 
 *(Lesson logged: the user went along with a wrong tutor claim. Defend correct answers under pressure.)*
 
+Recorded in ADR-002: `ProjectJava/docs/stayeasy/design/adr-002-checkout-payment-flow.md` (session 9).
+
 **Answers:** [[holds-model]] (partly) · [[checkout-transaction-boundaries]] (partly)
 **Sources:** [[stayeasy-brief]] (PayLoka "How it misbehaves", FR-SE-10, FR-SE-12)
 **Related:** [[jobs-on-multiple-instances]] · [[webhook-inbox]] · [[finite-state-machines]] · [[at-least-once-delivery]] · [[late-payment-after-expiry]]

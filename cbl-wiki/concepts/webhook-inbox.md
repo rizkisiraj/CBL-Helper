@@ -37,6 +37,8 @@ webhook arrives → **store it first** in an events table (eventId, intentId, ty
 
 **Refund job on 2 instances (resolved, session 4):** claim `UNMATCHED → REFUNDING` with an [[atomic-claim]], call PayLoka outside any transaction with **Idempotency-Key = eventId**, then mark `REFUNDED`. A retry job re-sends stuck `REFUNDING` rows safely. See [[refund-job-multiple-instances]].
 
+**Compared with handling webhooks directly (ADR-002, session 9, the user):** direct handling loses unmatched events (gap B → charged without a booking) and lets a duplicate send **two emails** (breaks AC-SE-04). The double *confirmation* is already blocked by the state machine's conditional UPDATE; side effects not gated on the row count are what leak *(tutor)*. The inbox costs an extra table plus matching and refund work *(the user)*.
+
 **Answers:** [[checkout-transaction-boundaries]] · [[late-payment-after-expiry]] (related)
 **Sources:** [[stayeasy-brief]]
 **Related:** [[idempotent-webhook-handler]] · [[dual-write-problem]] · [[lock-hold-time]] · [[reconciliation-mismatches]]

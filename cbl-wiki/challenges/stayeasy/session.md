@@ -305,6 +305,24 @@ A10 Money & time correctness           [████████░░]  4/5   �
 
 **Next:** ADR-002 (checkout, webhook inbox, refunds, jobs, expiry margins, gap A), with the tutor transcribing section by section. Then A9, A1/A2. Spaced review: overlap method (cold), constraints are table-local, FOR UPDATE zero-row trap.
 
+## Session 9 — 2026-12-22 (ADR-002 + ADR-003, continued after the Session 8 sync)
+
+**Covered**
+- The user asked what an ADR is → explained (one decision: context, options, decision, consequences; never edited, superseded instead).
+- **ADR-002 (checkout and payment flow)**, filled section by section from blanks: context (the two never-happens; the lock → **pool exhaustion, unrelated requests stall**, after a probe; duplicated / delayed / late webhooks); options (one tx → pool exhaustion; split → gaps; direct webhook handling → unmatched lost, duplicates send two emails; inbox → table + matching); decision rules recalled from cues (reuse own hold, inbox, payRef after tx2, margins 0 / 25 min); consequences (~40 min off market; inbox + matching to build). See [[webhook-inbox]], [[idempotent-checkout-retry]], [[expiry-grace-margin]].
+- **ADR-003 (background jobs)** from blanks + hints: options costed (no coordination → double refund; clustering only → crash re-run refunds again; claims only → forgotten claim, wasted runs); decision rules filled **from vault notes (open-book)**; consequences (every new job needs a claim; `QRTZ_*` via Flyway). See [[jobs-on-multiple-instances]].
+- `CHECKOUT_FAILED` added to `booking-state-machine.md` (row 14, States table, release list, Assumptions; tutor-transcribed).
+
+**Skill map**: unchanged (64%). Writing up decisions already made; recall from cues and notes is practice, not a level check.
+
+**Misconceptions**
+- Duplicate webhooks "lost" under direct handling → they're *handled twice* (two emails); double confirmation is already blocked by the conditional UPDATE. Fixed: **yes**.
+- Decision rules for ADR-003 not recalled; looked up in the vault. Re-test cold: **no** (refund job order, batch claim).
+
+**Decisions so far** (new): ADR-002 and ADR-003 accepted. Open, for the failure-mode table: how long before a `REFUNDING` row counts as stuck.
+
+**Next:** A9 (JWT rotation and ownership; untested, one good answer so far). Then A1/A2, A6 teach-back, A3 cold recall. Spaced review (no notes): refund job order, batch claim, overlap method, constraints are table-local.
+
 ## Resume block
 
 Paste after `/socratic-tutor` in a new session:
@@ -316,30 +334,28 @@ levels: A1 req/context 1? · A2 capacity 2 · A3 overlap invariant 3 (modeling s
         A4 concurrency 4 ✓ · A5 state machines 4 ✓ · A6 webhooks 4 ✓ (5 needs teach-back) · A7 outbox 4 ✓
         A8 multi-instance jobs 4 ✓ · A9 JWT/ownership 1? (1 good answer: identity from JWT, not body) · A10 money/time 4 ✓
         (? = untested) overall 64%, target 4/5
-covered: overlap rule (separate → negate); blocking statuses; check-then-act; atomicity vs isolation; constraints vs
-         locks; exclusion constraint (table-local!); dual-write; FOR UPDATE zero-row trap → room-row lock; lock hold time;
-         checkout tx1/PayLoka/tx2; webhook inbox; atomic claim; UNIQUE event_id first; outbox; at-least-once rule;
-         booking state machine; shared room_occupancy; multi-instance jobs + misfires; expiry grace margin;
-         gap A (CHECKOUT_FAILED on clean error; retry reuses own HELD booking; intent idempotent on booking ID);
-         audit log vs reconciliation (explained only)
-deliverables: docs/stayeasy/design/booking-state-machine.md (missing the new CHECKOUT_FAILED row) ·
-              docs/stayeasy/design/adr-001-overlap-guard.md (both partly tutor-transcribed; learner to review)
-decisions for ADR-002 (all made, not written): checkout tx1/PayLoka/tx2; payRef only after tx2 commits; gap A:
-              HELD → CHECKOUT_FAILED + release, retry reuses own hold (guest from JWT); intent + refund Idempotency-Keys;
-              webhook inbox + UNIQUE event_id first; refund claim UNMATCHED → REFUNDING; expiry claim
-              IN ('HELD','PENDING_PAYMENT'), margins HELD +0 / PENDING_PAYMENT +25 min; batch claim
-              reconciliation_run UNIQUE(run_date); Quartz JDBC store, misfire: expiry skip, reconciliation fire now/catch up
-misconceptions: overlap method answered "check-then-act" (not re-tested); moment-2 reuse needed a hint (not re-tested);
-                agrees with confident wrong claims (push back on purpose sometimes); SQL double quotes (told)
-pending: write ADR-002; add CHECKOUT_FAILED row to the state machine; A6 teach-back; refund policy percentage table
+covered: overlap rule (separate → negate); check-then-act; atomicity vs isolation; constraints vs locks; exclusion
+         constraint (table-local!); dual-write; FOR UPDATE zero-row trap; lock hold time → pool exhaustion; checkout
+         tx1/PayLoka/tx2; webhook inbox; atomic claim; outbox; at-least-once; booking state machine; room_occupancy;
+         multi-instance jobs + misfires; expiry grace margin; gap A (CHECKOUT_FAILED, reuse own hold); audit log vs
+         reconciliation (explained only); what an ADR is
+deliverables (docs/stayeasy/design/, all partly tutor-transcribed with tutor parts marked; learner to review):
+         booking-state-machine.md (now with row 14 CHECKOUT_FAILED) · adr-001-overlap-guard.md ·
+         adr-002-checkout-payment-flow.md · adr-003-background-jobs.md
+open design item: how long before a REFUNDING row counts as stuck (failure-mode table)
+misconceptions: overlap method answered "check-then-act" (not re-tested); ADR-003 rules looked up in notes, not recalled
+                (re-test cold); agrees with confident wrong claims (push back on purpose sometimes); SQL quotes (told)
+pending: A6 teach-back; refund policy percentage table; remaining brief questions (holds model, price lock,
+         search freshness, refund webhook ordering, reconciliation mismatch types, idempotency-key storage)
 resources: DDIA, System Design Primer. Quartz docs Tutorial Lesson 4 (misfires) recommended, optional, not read.
 pending reading: none awaiting an explain-back.
-open question: none. Next step agreed: start ADR-002 (tutor asks per section: context, decision, alternatives,
-               consequences; transcribes into docs/stayeasy/design/adr-002-checkout-webhook-flow.md, marking its parts).
-next: ADR-002 → A9 → A1/A2. Spaced review (unprompted): overlap METHOD only (cold), constraints are table-local,
-      FOR UPDATE zero-row trap, payRef-after-tx2 invariant.
-learner notes: little prior DB knowledge; teach mechanics inline in small steps. Asks for placeholders/skeletons:
-give blanks, not answers. Answers tersely and often skips the "why" half: probe for it. Asks "can you elaborate"
-when a question is too open: break it into concrete moments with blanks. Weak SQL syntax, so don't penalize logic for
-it. Asks the tutor to transcribe deliverables once the answers are given; mark tutor-authored parts. Reply in English.
+open question: none. Next step agreed: start A9 (JWT rotation & ownership).
+next: A9 → A1/A2 → A6 teach-back → A3 cold recall. Spaced review (no notes, unprompted): refund job order
+      (claim UNMATCHED → REFUNDING → PayLoka outside tx → REFUNDED), batch claim reconciliation_run UNIQUE(run_date),
+      overlap METHOD (cold), constraints are table-local, FOR UPDATE zero-row trap.
+learner notes: little prior DB knowledge; teach mechanics inline in small steps. Asks for placeholders/skeletons and
+"hints" / "an example": give blanks plus one-word cues, or fill ONE line as a model. Answers tersely and often skips
+the second half of a question: probe for it. Says "I have bad memory": reassure briefly, give cues, never the answer.
+Weak SQL syntax, so don't penalize logic for it. Asks the tutor to transcribe deliverables once the answers are
+given; mark tutor-authored parts. Reply in English.
 ```

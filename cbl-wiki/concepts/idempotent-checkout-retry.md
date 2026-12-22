@@ -25,6 +25,8 @@ Two places to fix it:
 - **"Same guest" comes from the JWT,** because a `guestId` in the body can be spoofed *(the user)*.
 - **Worst case:** the guest never retries, so the hold expires at margin 0. 15 minutes of blocked room, no money involved.
 
+Recorded in ADR-002: `ProjectJava/docs/stayeasy/design/adr-002-checkout-payment-flow.md` (session 9).
+
 **Answers:** [[checkout-transaction-boundaries]]
 **Sources:** [[stayeasy-brief]]
 **Related:** [[lock-hold-time]] · [[webhook-inbox]] · [[at-least-once-delivery]] · [[finite-state-machines]] · [[expiry-grace-margin]] · [[audit-log]]
